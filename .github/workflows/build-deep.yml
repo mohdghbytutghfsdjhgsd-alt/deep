@@ -20,17 +20,18 @@ jobs:
       - name: Apply Deep display labels to main.js
         shell: bash
         run: |
-          node -e "
-            const fs = require('fs');
-            let s = fs.readFileSync('app/main.js', 'utf8');
-            s = s.replace('.replaceAll("Opensky", "Jiwa")', '.replaceAll("Opensky", "Deep")');
-            s = s.replaceAll('setToolTip("Jiwa")', 'setToolTip("Deep")');
-            s = s.replaceAll(': "Jiwa");', ': "Deep");');
-            s = s.replaceAll('title: "Jiwa",', 'title: "Deep",');
-            s = s.replaceAll('title: "Where should Jiwa save the screenshot?"', 'title: "Where should Deep save the screenshot?"');
-            s = s.replaceAll('title: "Choose a file for Jiwa"', 'title: "Choose a file for Deep"');
-            fs.writeFileSync('app/main.js', s);
-          "
+          node << 'SCRIPT'
+          const fs = require('fs');
+          let s = fs.readFileSync('app/main.js', 'utf8');
+          s = s.replace('.replaceAll("Opensky", "Jiwa")', '.replaceAll("Opensky", "Deep")');
+          s = s.replaceAll('setToolTip("Jiwa")', 'setToolTip("Deep")');
+          s = s.replaceAll(': "Jiwa");', ': "Deep");');
+          s = s.replaceAll('title: "Jiwa",', 'title: "Deep",');
+          s = s.replaceAll('title: "Where should Jiwa save the screenshot?"', 'title: "Where should Deep save the screenshot?"');
+          s = s.replaceAll('title: "Choose a file for Jiwa"', 'title: "Choose a file for Deep"');
+          fs.writeFileSync('app/main.js', s, 'utf8');
+          console.log('Updated app/main.js display labels to Deep');
+          SCRIPT
       - run: npm ci
       - name: Build Deep Windows installer and portable zip
         run: npx electron-builder --win --x64 --publish never
