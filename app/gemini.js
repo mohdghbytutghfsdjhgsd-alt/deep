@@ -17,7 +17,7 @@ const { missedClick } = require("./controls/guard");
 const { Navigation, parseNavigation, correctedDestination } = require("./live-navigation");
 
 const jpeg = "data:image/jpeg;base64,";
-const frameInterval = 1000;
+const frameInterval = 550;
 const failedStep =
   /^(?:That request|The \w+ step) did not work:|Another application is in front|could not verify|not in front/i;
 
@@ -73,7 +73,7 @@ function navigationHint(raw) {
   if (raw.length > 100) return;
   const text = raw
     .trim()
-    .replace(/^(?:(?:um+|uh+|erm+|hmm+|please|zara|jiwa)[, ]+)+/i, "")
+    .replace(/^(?:(?:um+|uh+|erm+|hmm+|please|zara|deep|jiwa)[, ]+)+/i, "")
     .replace(/(?:,? +please)?[.!?]*$/i, "")
     .trim();
   if (
@@ -477,7 +477,7 @@ class Gemini {
     turn.declined = declinedAction(raw);
     turn.possibleLaunch = null;
     turn.command =
-      /^(?:(?:please|jiwa|bhai|ab)[, ]+)*(?:open|click|press|close|switch|move|minimi[sz]e|maximi[sz]e|scroll|type|save|select|attach|send|arrange|launch|double[ -]click|right[ -]click)\s|(?:^|\s)(?:kholo|khol do|karo|kar do|kar de|खोलो|खोल दो|करो|कर दो|कर दे)[.!?।]*$/iu.test(
+      /^(?:(?:please|deep|jiwa|bhai|ab)[, ]+)*(?:open|click|press|close|switch|move|minimi[sz]e|maximi[sz]e|scroll|type|save|select|attach|send|arrange|launch|double[ -]click|right[ -]click)\s|(?:^|\s)(?:kholo|khol do|karo|kar do|kar de|खोलो|खोल दो|करो|कर दो|कर दे)[.!?।]*$/iu.test(
         raw.trim(),
       );
     // Replace a partial match when the next piece of speech arrives.
@@ -954,7 +954,7 @@ class Gemini {
         // Compensate for the shorter Gemini silence setting on commands
         // other than scrolling and opening a tab.
         const navigation = ["scroll", "new_tab"].includes(turn.desktop?.kind);
-        await delay((turn.voiceEnded ? 160 : 220) + (navigation ? 0 : 100));
+        await delay((turn.voiceEnded ? 80 : 120) + (navigation ? 0 : 40));
         if (
           this.turn !== turn ||
           turn.controller.signal.aborted ||
