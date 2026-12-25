@@ -1,0 +1,68 @@
+name: Build Deep Windows Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Apply Deep display labels to main.js
+        shell: bash
+        run: |
+          node -e "
+            const fs = require('fs');
+            let s = fs.readFileSync('app/main.js', 'utf8');
+            s = s.replace('.replaceAll("Opensky", "Jiwa")', '.replaceAll("Opensky", "Deep")');
+            s = s.replaceAll('setToolTip("Jiwa")', 'setToolTip("Deep")');
+            s = s.replaceAll(': "Jiwa");', ': "Deep");');
+            s = s.replaceAll('title: "Jiwa",', 'title: "Deep",');
+            s = s.replaceAll('title: "Where should Jiwa save the screenshot?"', 'title: "Where should Deep save the screenshot?"');
+            s = s.replaceAll('title: "Choose a file for Jiwa"', 'title: "Choose a file for Deep"');
+            fs.writeFileSync('app/main.js', s);
+          "
+      - run: npm ci
+      - name: Build Deep Windows installer and portable zip
+        run: npx electron-builder --win --x64 --publish never
+      - name: Prepare release assets
+        shell: bash
+        run: |
+          cd dist
+          ls -lh
+          cp Deep-*-win-x64-Setup.exe Deep-Windows-Setup.exe
+          cp Deep-*-win-x64.zip Deep-Windows-Portable.zip
+          test -s Deep-Windows-Setup.exe
+          test -s Deep-Windows-Portable.zip
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v0.9.5-deep.1"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+              dist/Deep-Windows-Setup.exe \
+              dist/Deep-Windows-Portable.zip \
+              dist/latest.yml
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          else
+            gh release create "$TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "Deep v0.9.5 (Windows)" \
+              --notes "Deep v0.9.5 for Windows — based on Jiwa v0.9.5 with Hey Deep wake fix (-ExecutionPolicy Bypass + auto en-IN/en-US speech recognizer + one-click wake fallback), default browser fallback, instant YouTube/volume/media commands, and faster Gemini Live tuning." \
+              --latest \
+              dist/Deep-Windows-Setup.exe \
+              dist/Deep-Windows-Portable.zip \
+              dist/latest.yml
+          fi
