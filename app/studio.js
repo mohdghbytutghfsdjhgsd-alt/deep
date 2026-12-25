@@ -64,7 +64,7 @@ function intent(raw, phrases) {
   if (typeof raw !== "string" || !raw.trim() || declinedAction(raw)) return;
   const text = raw
     .trim()
-    .replace(/^(?:(?:hey jiwa|jiwa|please|bhai|ab)[, ]+)+/i, "")
+    .replace(/^(?:(?:hey deep|deep|hey jiwa|jiwa|please|bhai|ab)[, ]+)+/i, "")
     .replace(/[.?!।]+$/u, "");
   const lower = clean(text);
   const direct = phrases.find((r) => r.name === lower);
