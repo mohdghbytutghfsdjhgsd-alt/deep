@@ -31,18 +31,24 @@ function chrome() {
 // page opens in the default browser, as it does on Linux.
 async function openPage(url, platform = process.platform) {
   if (platform === "win32") {
-    await new Promise((resolve, reject) => {
-      const child = spawn(chrome(), ["--new-tab", url], {
-        stdio: "ignore",
-        detached: true,
+    try {
+      const exe = chrome();
+      await new Promise((resolve, reject) => {
+        const child = spawn(exe, ["--new-tab", url], {
+          stdio: "ignore",
+          detached: true,
+        });
+        child.once("error", reject);
+        child.once("spawn", () => {
+          child.unref();
+          resolve();
+        });
       });
-      child.once("error", reject);
-      child.once("spawn", () => {
-        child.unref();
-        resolve();
-      });
-    });
-    return "Chrome";
+      return "Chrome";
+    } catch {
+      await shell.openExternal(url);
+      return "your default browser";
+    }
   }
   if (platform === "darwin")
     try {
@@ -117,21 +123,39 @@ function start(adapter) {
       process.env;
     const child = (listener = spawn(
       path.join(SystemRoot, "System32/WindowsPowerShell/v1.0/powershell.exe"),
-      ["-NoProfile", "-NonInteractive", "-File", script("wake.ps1")],
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        script("wake.ps1"),
+      ],
       {
         env: { SystemRoot, APPDATA, LOCALAPPDATA, USERPROFILE, TEMP, PATH },
         windowsHide: true,
-        stdio: ["ignore", "pipe", "ignore"],
+        stdio: ["ignore", "pipe", "pipe"],
       },
     ));
+    let lastWakeErr = "";
+    if (child.stderr) {
+      require("node:readline")
+        .createInterface({ input: child.stderr })
+        .on("line", (errLine) => {
+          const cleanErr = errLine.trim();
+          if (cleanErr && !lastWakeErr) lastWakeErr = cleanErr.slice(0, 180);
+        });
+    }
     wakeState = "starting";
-    notify("wake", "Starting local speech recognition");
+    notify("wake", "Starting Deep hands-free listener");
     const failed = () => {
       if (listener === child) {
+        wakeMode = null;
         disableWake();
         notify(
           "error",
-          "Check microphone permission and Windows English (US) speech.",
+          lastWakeErr ||
+            "Could not start microphone listener. Check Windows Microphone privacy and Speech settings.",
         );
       }
     };
@@ -145,11 +169,16 @@ function start(adapter) {
           wakeState = cloud ? "armed" : "standby";
           notify(
             "wake",
-            cloud ? "Say Hey Jiwa to start AI voice" : "Say Hey Jiwa to wake",
+            cloud ? "Say Hey Deep to start AI voice" : "Say Hey Deep to wake",
           );
         };
         if (line === "READY") {
           standby();
+          return;
+        }
+        if (line.startsWith("INFO ")) {
+          chime("on");
+          notify("done", line.slice(5));
           return;
         }
         // Heard without enough confidence: never run it. Stop still stops.
@@ -219,7 +248,7 @@ function start(adapter) {
             return;
           }
           if (w.isFocused()) w.minimize();
-          await new Promise((r) => setTimeout(r, 400));
+          await new Promise((r) => setTimeout(r, 120));
           if (
             token !== generation ||
             w.isDestroyed() ||
@@ -254,7 +283,7 @@ function start(adapter) {
     skipTaskbar: !!adapter.trayOnly,
     backgroundColor: "#090c16",
     autoHideMenuBar: true,
-    title: "Jiwa",
+    title: "Deep",
     icon: path.join(__dirname, "../assets/jiwa.png"),
     webPreferences: {
       preload: path.join(__dirname, "jiwa-preload.js"),
@@ -281,7 +310,7 @@ function start(adapter) {
       process.env;
     const p = (speaker = spawn(
       path.join(SystemRoot, "System32/WindowsPowerShell/v1.0/powershell.exe"),
-      ["-NoProfile", "-NonInteractive", "-File", script("speak.ps1")],
+      ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script("speak.ps1")],
       {
         env: { SystemRoot, APPDATA, LOCALAPPDATA, USERPROFILE, TEMP, PATH },
         windowsHide: true,
@@ -339,7 +368,7 @@ function start(adapter) {
             !adapter.state().voice
           )
             enableWake(wakeMode === "live");
-        }, 900);
+        }, 300);
     }
     if (!w.isDestroyed())
       w.webContents.send("jiwa:event", { kind, text, ...state() });
@@ -418,7 +447,7 @@ function start(adapter) {
       process.env;
     const p = (dictation = spawn(
       path.join(SystemRoot, "System32/WindowsPowerShell/v1.0/powershell.exe"),
-      ["-NoProfile", "-NonInteractive", "-File", script("dictate.ps1")],
+      ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script("dictate.ps1")],
       {
         env: { SystemRoot, APPDATA, LOCALAPPDATA, USERPROFILE, TEMP, PATH },
         windowsHide: true,
@@ -426,7 +455,7 @@ function start(adapter) {
       },
     ));
     adapter.dictating?.();
-    notify("dictating", "Starting Windows speech • English US");
+    notify("dictating", "Starting Deep local speech");
     const resumeToken = generation;
     async function end(text) {
       if (dictation !== p) return;
@@ -680,9 +709,14 @@ function start(adapter) {
         halt();
         return;
       }
-      const cloud = data === "live";
-      if (cloud && !adapter.state().direct)
-        return "Connect a direct voice provider first.";
+      let cloud = data === "live";
+      if (cloud && !adapter.state().direct) {
+        cloud = false;
+        notify(
+          "note",
+          "No AI voice key connected yet. Hey Deep started in local hands-free mode.",
+        );
+      }
       if (speaker) {
         speaker.kill();
         speaker = null;
@@ -732,7 +766,7 @@ function start(adapter) {
       return;
     }
     w.minimize();
-    await new Promise((r) => setTimeout(r, 360));
+    await new Promise((r) => setTimeout(r, 120));
     if (id === generation && !w.isDestroyed()) await adapter.dispatch(op, text);
   });
   w.once("closed", () => {
