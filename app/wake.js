@@ -1,4 +1,5 @@
 const spec = require("./wake.json");
+const sortedWake = [...spec.wake].sort((a, b) => b.length - a.length);
 class Listener {
   until = 0;
   hear(raw, now = Date.now(), requirePrefix = false) {
@@ -7,7 +8,7 @@ class Listener {
       .toLowerCase()
       .replace(/[,.!?]+/g, "")
       .replace(/\s+/g, " ");
-    const prefix = spec.wake.find((p) => s === p || s.startsWith(p + " "));
+    const prefix = sortedWake.find((p) => s === p || s.startsWith(p + " "));
     if (prefix) s = s.slice(prefix.length).trim();
     const command = Object.keys(spec.commands).find((k) =>
       spec.commands[k].includes(s),
@@ -31,7 +32,7 @@ class Listener {
       .toLowerCase()
       .replace(/[,.!?]+/g, "")
       .replace(/\s+/g, " ");
-    const prefix = spec.wake.find((p) => s.startsWith(p + " "));
+    const prefix = sortedWake.find((p) => s.startsWith(p + " "));
     const rest = prefix ? s.slice(prefix.length).trim() : s;
     const command = Object.keys(spec.commands).find((k) =>
       spec.commands[k].includes(rest),

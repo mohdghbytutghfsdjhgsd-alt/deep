@@ -49,8 +49,8 @@
     "npmRebuild": false,
     "publish": {
       "provider": "github",
-      "owner": "AryaBandhu",
-      "repo": "jiwa",
+      "owner": "mohdghbytutghfsdjhgsd-alt",
+      "repo": "deep",
       "releaseType": "release"
     },
     "mac": {
@@ -116,7 +116,7 @@
         "assets/icon.png"
       ]
     },
-    "artifactName": "Jiwa-${version}-${os}-${arch}.${ext}",
+    "artifactName": "Deep-${version}-${os}-${arch}.${ext}",
     "extraResources": [
       "LICENSE"
     ],
@@ -128,11 +128,11 @@
       "oneClick": true,
       "perMachine": false,
       "packElevateHelper": false,
-      "artifactName": "Jiwa-${version}-win-${arch}-Setup.exe",
-      "shortcutName": "Jiwa",
-      "uninstallDisplayName": "Jiwa"
+      "artifactName": "Deep-${version}-win-${arch}-Setup.exe",
+      "shortcutName": "Deep",
+      "uninstallDisplayName": "Deep"
     },
-    "productName": "Jiwa"
+    "productName": "Deep"
   },
   "devDependencies": {
     "@electron/asar": "4.3.4",
