@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Patch main.js (MOHD branding + Win32 media/volume handler) and jiwa.css logo
+      - name: Patch main.js (MOHD branding, Win32 system_media in act() & performSingle, non-freezing hands-free clicks) and jiwa.css logo
         shell: bash
         run: |
           node << 'SCRIPT'
@@ -30,7 +30,7 @@ jobs:
             fs.writeFileSync('app/jiwa.css', css, 'utf8');
           }
 
-          // 2. Patch main.js branding + global Win32 system_media handler
+          // 2. Patch main.js branding + global Win32 system_media helper + act() hook + non-freezing soft click guard
           let s = fs.readFileSync('app/main.js', 'utf8');
           s = s.replace('.replaceAll("Opensky", "Jiwa")', '.replaceAll("Opensky", "MOHD")');
           s = s.replace('.replaceAll("Opensky", "Deep")', '.replaceAll("Opensky", "MOHD")');
@@ -46,8 +46,7 @@ jobs:
           s = s.replaceAll('title: "Choose a file for Jiwa"', 'title: "Choose a file for MOHD"');
           s = s.replaceAll('Jiwa resolves supported commands locally', 'MOHD resolves supported commands locally');
 
-          const marker = '  if (task.kind === "browser_control") {';
-          const sysMedia = `  if (task.kind === "system_media") {
+          const helperFn = `function runWin32SystemMedia(op) {
             const vkMap = {
               play_pause: [0xB3, 1, "Video stopped / toggled"],
               volume_down: [0xAE, 6, "Sound lowered"],
@@ -56,11 +55,11 @@ jobs:
               next_track: [0xB0, 1, "Next video / track"],
               prev_track: [0xB1, 1, "Previous video / track"],
             };
-            const hit = vkMap[task.op];
-            if (hit && process.platform === "win32") {
-              acted = true;
+            const hit = vkMap[op];
+            if (!hit) return "Unknown media action";
+            if (process.platform === "win32") {
               const [vk, count, msg] = hit;
-              const psCmd = \`Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public static class MK{[DllImport("user32.dll")]public static extern void keybd_event(byte b,byte s,uint f,UIntPtr e);public static void T(byte v,int c){for(int i=0;i<c;i++){keybd_event(v,0,0,UIntPtr.Zero);keybd_event(v,0,2,UIntPtr.Zero);if(i+1<c)System.Threading.Thread.Sleep(25);}}}';[MK]::T(\${vk},\${count})\`;
+              const psCmd = \`try { Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public static class MK{[DllImport("user32.dll")]public static extern void keybd_event(byte b,byte s,uint f,UIntPtr e);public static void T(byte v,int c){for(int i=0;i<c;i++){keybd_event(v,0,0,UIntPtr.Zero);keybd_event(v,0,2,UIntPtr.Zero);if(i+1<c)System.Threading.Thread.Sleep(25);}}}' -ErrorAction Stop; [MK]::T(\${vk},\${count}) } catch { $w = New-Object -ComObject WScript.Shell; for ($i=0;$i<\${count};$i++) { $w.SendKeys([string][char]\${vk}); Start-Sleep -Milliseconds 25 } }\`;
               require("node:child_process").execFile(
                 require("node:path").join(process.env.SystemRoot || "C:\\\\Windows", "System32/WindowsPowerShell/v1.0/powershell.exe"),
                 ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", psCmd],
@@ -69,10 +68,42 @@ jobs:
               );
               return msg;
             }
+            return "Media action unavailable on this OS";
           }
           `;
-          if (!s.includes('task.kind === "system_media"') && s.includes(marker)) {
-            s = s.replace(marker, sysMedia + marker);
+
+          const marker = '  if (task.kind === "browser_control") {';
+          if (!s.includes('function runWin32SystemMedia') && s.includes(marker)) {
+            s = s.replace(
+              'async function performSingle(task) {',
+              helperFn + 'async function performSingle(task) {'
+            );
+            s = s.replace(
+              marker,
+              '  if (task.kind === "system_media") {\n    acted = true;\n    return runWin32SystemMedia(task.op);\n  }\n' + marker
+            );
+          }
+
+          // Hook Gemini Live tool calls with action === "system_media" right inside act()
+          const actMarker = 'async function act(steps, localOnly = false, expectedWindow) {\n  validate(steps, deepSeekBatches.has(steps));';
+          if (s.includes(actMarker) && !s.includes('s.action === "system_media"')) {
+            s = s.replace(
+              actMarker,
+              actMarker + '\n  if (steps.every((s) => s.action === "system_media")) {\n    acted = true;\n    return steps.map((s) => runWin32SystemMedia(s.text || s.op)).join("; ");\n  }\n  const mediaSteps = steps.filter((s) => s.action === "system_media");\n  if (mediaSteps.length) {\n    for (const ms of mediaSteps) runWin32SystemMedia(ms.text || ms.op);\n    steps = steps.filter((s) => s.action !== "system_media");\n  }'
+            );
+          }
+
+          // Never freeze multi-step hands-free tasks on soft click animations (keep send/pay/delete safe!)
+          const unkOld = `(guard.unverifiedClick ||
+            (guard.unverified &&
+              steps.some((s) => s.action === "type" || s.effect === "send")) ||
+            /do not (?:retry|repeat)|could not be confirmed/i.test(output))`;
+          const unkNew = `((reviewMode() !== "never" && guard.unverifiedClick) ||
+            steps.some((s) => ["send", "pay", "delete"].includes(s.effect) && (guard.unverified || guard.unverifiedClick)) ||
+            /do not (?:retry|repeat)/i.test(output))`;
+          if (s.includes(unkOld)) {
+            s = s.replace(unkOld, unkNew);
+            console.log('Patched non-freezing hands-free click guard');
           }
 
           fs.writeFileSync('app/main.js', s, 'utf8');
@@ -103,7 +134,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v0.9.5-mohd.2"
+          TAG="v0.9.5-mohd.3"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
               dist/MOHD-Windows-Setup.exe \
@@ -114,8 +145,8 @@ jobs:
             gh release create "$TAG" \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
-              --title "MOHD v0.9.5-2 (Windows - Fixed Wake & Voice Commands)" \
-              --notes "MOHD v0.9.5 for Windows: renamed from Jiwa/Deep to MOHD, new Porsche 911 icon, Win32 global keybd_event media & volume control (stop the video, lower the sound, raise the sound, mute, play/pause, next/prev), forgiving Indian English/Hinglish SRGS speech grammar with diagnostic wake.log, Gemini Live system_media execution, -ExecutionPolicy Bypass fix, and faster Gemini Live timing." \
+              --title "MOHD v0.9.5-3 (Windows - Fast Gemini Live & Full Control)" \
+              --notes "MOHD v0.9.5-3 for Windows: fixes click on plus icon / visual icons (routes directly to Gemini Live instead of failing local name match), fixes close this thing / minimize this active window control, fixes stop the YouTube video in both wake.ps1 and Gemini Live, adds native system_media Win32 hardware key tool for Gemini Live (works globally even fullscreen in any language), prevents soft click animations from freezing multi-step hands-free tasks like WhatsApp messaging (send/pay/delete guards kept), and speeds up Gemini Live (260ms VAD, 350ms frame loop, 40-70ms settle)." \
               --latest \
               dist/MOHD-Windows-Setup.exe \
               dist/MOHD-Windows-Portable.zip \
