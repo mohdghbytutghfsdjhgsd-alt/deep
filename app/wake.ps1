@@ -49,7 +49,7 @@ public static class MohdKeys {
 
 function Send-MediaKey([byte]$vk, [int]$count) {
     if ($script:useWin32Keys) {
-        Send-MediaKey $vk, $count)
+        [MohdKeys]::Tap($vk, $count)
     } else {
         for ($i = 0; $i -lt $count; $i++) {
             $script:wshell.SendKeys([string][char]$vk)
