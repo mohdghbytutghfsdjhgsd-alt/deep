@@ -76,7 +76,7 @@ function start(adapter) {
     const t = fs.readFileSync(themePath, "utf8");
     if (themes.includes(t)) nativeTheme.themeSource = t;
   } catch {}
-  // A soft chime tells the person Jiwa heard them, like a smart speaker.
+  // A soft chime tells the person MOHD heard them, like a smart speaker.
   const soundPath = path.join(app.getPath("userData"), "jiwa-sound.txt");
   let sound = true;
   try {
@@ -84,7 +84,7 @@ function start(adapter) {
   } catch {}
   let listener,
     wakeState = "off",
-    // "live" or "local" while the person wants Hey Jiwa. An AI voice session
+    // "live" or "local" while the person wants Hey MOHD. An AI voice session
     // pauses the listener; it comes back when that session ends.
     wakeMode = null,
     idle,
@@ -94,7 +94,7 @@ function start(adapter) {
     theme: nativeTheme.themeSource,
     wake: wakeState,
     sound,
-    // Hey Jiwa, dictation and spoken replies use Windows speech.
+    // Hey MOHD, dictation and spoken replies use Windows speech.
     windows,
     lab: windows && fs.existsSync(labPython),
   });
@@ -102,7 +102,7 @@ function start(adapter) {
   function chime(kind = "on") {
     if (!sound || pulse.isDestroyed()) return;
     const now = Date.now();
-    // Hey Jiwa followed by the voice session starting is one moment, one sound.
+    // Hey MOHD followed by the voice session starting is one moment, one sound.
     if (kind === "on" && now - chimed < 1500) return;
     chimed = now;
     pulse.webContents.send("jiwa:chime", kind);
@@ -147,7 +147,7 @@ function start(adapter) {
         });
     }
     wakeState = "starting";
-    notify("wake", "Starting Deep hands-free listener");
+    notify("wake", "Starting MOHD hands-free listener");
     const failed = () => {
       if (listener === child) {
         wakeMode = null;
@@ -169,7 +169,7 @@ function start(adapter) {
           wakeState = cloud ? "armed" : "standby";
           notify(
             "wake",
-            cloud ? "Say Hey Deep to start AI voice" : "Say Hey Deep to wake",
+            cloud ? "Say Hey MOHD to start AI voice" : "Say Hey MOHD to wake",
           );
         };
         if (line === "READY") {
@@ -283,7 +283,7 @@ function start(adapter) {
     skipTaskbar: !!adapter.trayOnly,
     backgroundColor: "#090c16",
     autoHideMenuBar: true,
-    title: "Deep",
+    title: "MOHD",
     icon: path.join(__dirname, "../assets/jiwa.png"),
     webPreferences: {
       preload: path.join(__dirname, "jiwa-preload.js"),
@@ -358,7 +358,7 @@ function start(adapter) {
     if (kind === "mute" || kind === "unmute") chime(kind);
     if (kind === "ended") {
       chime("off");
-      // Hands-free: listen for Hey Jiwa again once the AI voice session ends.
+      // Hands-free: listen for Hey MOHD again once the AI voice session ends.
       if (wakeMode && !listener && !w.isDestroyed())
         setTimeout(() => {
           if (
@@ -455,7 +455,7 @@ function start(adapter) {
       },
     ));
     adapter.dictating?.();
-    notify("dictating", "Starting Deep local speech");
+    notify("dictating", "Starting MOHD local speech");
     const resumeToken = generation;
     async function end(text) {
       if (dictation !== p) return;
@@ -609,7 +609,7 @@ function start(adapter) {
       return;
     }
     if (op === "studio") {
-      if (!w.isFocused()) return "Bring Jiwa to the front to manage tasks.";
+      if (!w.isFocused()) return "Bring MOHD to the front to manage tasks.";
       try {
         await adapter.studio(data);
         return state();
@@ -714,7 +714,7 @@ function start(adapter) {
         cloud = false;
         notify(
           "note",
-          "No AI voice key connected yet. Hey Deep started in local hands-free mode.",
+          "No AI voice key connected yet. Hey MOHD started in local hands-free mode.",
         );
       }
       if (speaker) {
