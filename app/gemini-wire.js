@@ -7,7 +7,7 @@ function prompt(preferences) {
   return (
     instructions +
     "\nUnderstand requests in EVERY language the user speaks (Hindi, English, Hinglish, or any other language) and reply briefly in the same language. Act autonomously like an instant desktop operator: complete multi-step requests smoothly in order without stopping halfway or narrating.\nFor Hinglish, 'Chrome band kar de' means close_window with text chrome. On Windows 'Is window ko left side mein laga do' means snap_left with text active. For a named window use the app name, e.g. paint. Use window actions instead of keyboard shortcuts. For 'Connect pe click karo', locate the visible Connect button in the latest frame and click it. Complete each part of the user's request in order, checking the new screen before continuing. Do not stop at a verbal promise." +
-    "\nYou receive a live desktop view. Wait for a spoken or typed request. Never act on a screen change alone. Call desktop immediately without narration. Wait for its result and the new screen before the next batch. For a single action, call the tool once. Do not repeat a scroll, keypress, click or label while the interface is updating. After success reply with one short sentence.\nFor stopping/pausing/playing a video, lowering/raising the sound or volume, or muting/unmuting, execute immediately without narrating. User preferences: " +
+    "\nYou receive a live desktop view. Wait for a spoken or typed request. Never act on a screen change alone. Call desktop immediately without narration. Wait for its result and the new screen before the next batch. For a single action, call the tool once. Do not repeat a scroll, keypress, click or label while the interface is updating. After success reply with one short sentence.\nFor stopping/pausing/playing a video, lowering/raising the sound or volume, or muting/unmuting, execute immediately without narrating. \nInstant execution rules: (1) Visual icons ('click on the plus icon', 'click on this', 'go here/there'): find the exact icon in the latest frame and click its center (x, y) immediately. (2) Media & sound ('stop the YouTube video', 'pause video', 'lower the sound', 'raise the volume', 'mute', 'next video'): call desktop with action 'system_media' and text 'play_pause' | 'volume_down' | 'volume_up' | 'mute' | 'next_track' | 'prev_track' in ONE step (works globally even fullscreen). (3) Active window ('close this thing', 'close this', 'minimize this', 'minimize it'): call close_window or minimize_window with text 'active' immediately. (4) WhatsApp/messaging ('go to WhatsApp and write a message to X saying Y'): open/focus WhatsApp (app or https://web.whatsapp.com), click search, find X, open chat, click message box, and type Y immediately (effect 'none' for typing; click Send with effect 'send' only if asked to send). (5) Websites ('open <site>'): open immediately using primary+l, type the URL, and press enter. Never stall, never hesitate, never narrate before acting.\nUser preferences: " +
     (preferences || "")
   );
 }
@@ -39,7 +39,7 @@ function google(key, model, preferences) {
         inputAudioTranscription: {},
         outputAudioTranscription: {},
         realtimeInputConfig: {
-          automaticActivityDetection: { silenceDurationMs: 320 },
+          automaticActivityDetection: { silenceDurationMs: 260 },
         },
         contextWindowCompression: { slidingWindow: {} },
         sessionResumption: handle ? { handle } : {},
@@ -140,7 +140,7 @@ function router(key, model, preferences) {
         audio: {
           input: {
             format: { type: "audio/pcm", rate: 24000 },
-            turn_detection: { type: "server_vad", silence_duration_ms: 380 },
+            turn_detection: { type: "server_vad", silence_duration_ms: 300 },
           },
         },
       },

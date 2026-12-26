@@ -17,7 +17,7 @@ const { missedClick } = require("./controls/guard");
 const { Navigation, parseNavigation, correctedDestination } = require("./live-navigation");
 
 const jpeg = "data:image/jpeg;base64,";
-const frameInterval = 550;
+const frameInterval = 350;
 const failedStep =
   /^(?:That request|The \w+ step) did not work:|Another application is in front|could not verify|not in front/i;
 
@@ -954,7 +954,7 @@ class Gemini {
         // Compensate for the shorter Gemini silence setting on commands
         // other than scrolling and opening a tab.
         const navigation = ["scroll", "new_tab"].includes(turn.desktop?.kind);
-        await delay((turn.voiceEnded ? 80 : 120) + (navigation ? 0 : 40));
+        await delay(turn.voiceEnded ? 40 : 70);
         if (
           this.turn !== turn ||
           turn.controller.signal.aborted ||
