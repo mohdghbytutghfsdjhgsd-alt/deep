@@ -124,7 +124,7 @@ function browserControl(text) {
   if (/^(?:previous|last) (?:video|song|track)|pichla (?:gaana|video)$/u.test(phrase))
     return { kind: "system_media", op: "prev_track" };
   const m =
-    /^(?:(stop|pause|play|resume|mute|unmute|hold|freeze) (?:the |this |current )?(?:video|music|song|playback)|(?:the |this |current )?(?:video|music|song) (stop|pause|play|resume|mute|unmute|roko|rok ?do|band|band karo|chalao|chala ?do|रोको|रोक ?दो|बंद|चलाओ|चला ?दो))$/u.exec(
+    /^(?:(stop|pause|play|resume|mute|unmute|hold|freeze) (?:the |this |current )?(?:youtube |browser |chrome |media )?(?:video|music|song|playback)|(?:the |this |current )?(?:youtube |browser |chrome |media )?(?:video|music|song) (stop|pause|play|resume|mute|unmute|roko|rok ?do|band|band karo|chalao|chala ?do|रोको|रोक ?दो|बंद|चलाओ|चला ?दो))$/u.exec(
       phrase,
     );
   if (!m) return;

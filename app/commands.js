@@ -460,6 +460,7 @@ const actions = [
   "line",
   "copy_region",
   "record",
+  "system_media",
   "wait",
 ];
 const { effects } = require("./controls/cost");
@@ -511,7 +512,7 @@ const tool = {
               type: "string",
               enum: effects,
               description:
-                "What this step itself causes. pay: buys, books or orders. delete: removes anything. send: sends, posts, publishes or shares. move: moves or renames files. run: runs a command. agree: accepts terms, installs or grants access. Otherwise none. Jiwa handles any approval itself; never ask the user.",
+                "What this step itself causes. pay: buys, books or orders. delete: removes anything. send: sends, posts, publishes or shares. move: moves or renames files. run: runs a command. agree: accepts terms, installs or grants access. Otherwise none. MOHD handles any approval itself; never ask the user.",
             },
           },
         },
@@ -593,6 +594,12 @@ function validate(steps, desktopTools = false) {
           : "";
       if (target && a.includes("click")) s.target = target;
       else delete s.target;
+    }
+    if (a === "system_media") {
+      const allowedMedia = ["play_pause", "volume_down", "volume_up", "mute", "next_track", "prev_track"];
+      const op = String(s.text || s.target || "play_pause").trim().toLowerCase();
+      if (!allowedMedia.includes(op)) throw Error("Unsupported media action");
+      s.text = op;
     }
     if (a === "focus") {
       const words =

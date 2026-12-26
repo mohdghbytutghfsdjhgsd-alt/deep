@@ -314,7 +314,8 @@ function namedPointer(text, platform) {
   }
   if (
     !label ||
-    /^(?:button|icon|link|field|checkbox|बटन|लिंक|आइकन)$/u.test(label)
+    /^(?:button|icon|link|field|checkbox|बटन|लिंक|आइकन)$/u.test(label) ||
+    /(?:^| )(?:icon|आइकन|plus|minus|dots|three dots|hamburger|avatar|profile pic|logo|arrow|cross|gear|bell|heart|paperclip|emoji|sticker|thumbnail)(?: |$)/u.test(label)
   )
     return;
   if (

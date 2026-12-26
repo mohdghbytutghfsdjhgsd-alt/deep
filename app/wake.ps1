@@ -74,7 +74,7 @@ if (-not $recInfo) {
 $engine = [System.Speech.Recognition.SpeechRecognitionEngine]::new($recInfo)
 $culture = $engine.RecognizerInfo.Culture
 $engine.BabbleTimeout = [TimeSpan]::FromSeconds(3)
-$engine.EndSilenceTimeout = [TimeSpan]::FromMilliseconds(350)
+$engine.EndSilenceTimeout = [TimeSpan]::FromMilliseconds(300)
 $engine.EndSilenceTimeoutAmbiguous = [TimeSpan]::FromMilliseconds(500)
 
 $spec = Get-Content -Raw (Join-Path $PSScriptRoot 'wake.json') | ConvertFrom-Json
@@ -107,6 +107,15 @@ foreach ($prop in $spec.commands.PSObject.Properties) {
 $directActions = @{
     # Stop / Pause video (does NOT stop MOHD's mic!)
     'stop the video'          = 'media_toggle'
+    'stop the youtube video'  = 'media_toggle'
+    'stop youtube video'      = 'media_toggle'
+    'pause the youtube video' = 'media_toggle'
+    'pause youtube video'     = 'media_toggle'
+    'play the youtube video'  = 'media_toggle'
+    'play youtube video'      = 'media_toggle'
+    'youtube video roko'      = 'media_toggle'
+    'youtube video band karo' = 'media_toggle'
+    'youtube video chalao'    = 'media_toggle'
     'stop video'              = 'media_toggle'
     'top the video'           = 'media_toggle'
     'pause the video'         = 'media_toggle'
@@ -349,7 +358,7 @@ try {
     if ($TestAudio) {
         Write-Output "Recognizer: $($recInfo.Name) [$($culture.Name)]"
         $voice = [System.Speech.Synthesis.SpeechSynthesizer]::new()
-        foreach ($text in 'hey mohd', 'stop the video', 'lower the sound', 'raise the volume', 'mute', 'open youtube') {
+        foreach ($text in 'hey mohd', 'stop the youtube video', 'stop the video', 'lower the sound', 'raise the volume', 'mute', 'open youtube') {
             $stream = [IO.MemoryStream]::new()
             $voice.SetOutputToWaveStream($stream)
             $voice.Speak($text)

@@ -24,7 +24,7 @@ const operations = [
 const { knownWindow, matchesApp } = require("./open-check");
 const { storeId } = require("./windows-apps");
 const currentWindow =
-  /^(?:active|current|foreground|(?:this|current|active|foreground|focused|selected)[ _-](?:app|window)|is window|yeh? window|is app|इस विंडो|यह विंडो|ये विंडो|इस ऐप)$/u;
+  /^(?:active|current|foreground|this|it|this thing|this one|this page|this screen|this tab|ye|yeh|isko|ise|isse|ye cheez|is cheez|is screen|is page|(?:this|current|active|foreground|focused|selected)[ _-](?:app|window|thing|screen|page|tab)|is window|yeh? window|is app|इस विंडो|यह विंडो|ये विंडो|इस ऐप|इस चीज़|यह चीज़|इसे|इसको)$/u;
 function windowTarget(
   value,
   platform = process.platform,
