@@ -88,7 +88,7 @@ function wheelCommand(text) {
 }
 
 // Require an explicit video target for media playback. Bare "pause", "mute"
-// or "stop" belong to Jiwa's own microphone and session controls.
+// or "stop" belong to MOHD's own microphone and session controls.
 function browserControl(text) {
   const phrase = text
     .replace(/^(?:can you |could you |would you |please )/, "")
@@ -113,18 +113,29 @@ function browserControl(text) {
     )
   )
     return { kind: "browser_control", op: "reload" };
+  if (/^(?:(?:lower|turn down|reduce|decrease|low|slow)(?: the)? (?:sound|volume)|(?:volume|sound) (?:down|kam)|(?:awaaz|awaz|sound|volume) kam(?: karo| kar do)?|make it quieter|quieter|softer)$/u.test(phrase))
+    return { kind: "system_media", op: "volume_down" };
+  if (/^(?:(?:raise|turn up|increase|high)(?: the)? (?:sound|volume)|(?:volume|sound) (?:up|badhao)|(?:awaaz|awaz|sound|volume) badha(?:o| do)?|make it louder|louder)$/u.test(phrase))
+    return { kind: "system_media", op: "volume_up" };
+  if (/^(?:(?:mute|unmute)(?:(?: the)? (?:sound|volume))?|awaaz band|awaz band|awaaz chalu|sound off|volume off)$/u.test(phrase))
+    return { kind: "system_media", op: "mute" };
+  if (/^(?:next|skip) (?:video|song|track)|agla (?:gaana|video)$/u.test(phrase))
+    return { kind: "system_media", op: "next_track" };
+  if (/^(?:previous|last) (?:video|song|track)|pichla (?:gaana|video)$/u.test(phrase))
+    return { kind: "system_media", op: "prev_track" };
   const m =
-    /^(?:(pause|play|resume|mute|unmute) (?:the |this |current )?video|(?:the |this |current )?video (pause|play|resume|mute|unmute|roko|rok ?do|chalao|chala ?do|रोको|रोक ?दो|चलाओ|चला ?दो))$/u.exec(
+    /^(?:(stop|pause|play|resume|mute|unmute|hold|freeze) (?:the |this |current )?(?:video|music|song|playback)|(?:the |this |current )?(?:video|music|song) (stop|pause|play|resume|mute|unmute|roko|rok ?do|band|band karo|chalao|chala ?do|रोको|रोक ?दो|बंद|चलाओ|चला ?दो))$/u.exec(
       phrase,
     );
   if (!m) return;
   const word = m[1] || m[2];
-  const op = /^(?:rok|रोक)/u.test(word)
-    ? "pause"
-    : /^(?:resume|chala|चला)/u.test(word)
-      ? "play"
-      : word;
-  return { kind: "browser_control", op };
+  if (/^(?:stop|pause|hold|freeze|rok|band|रोक|बंद)/u.test(word))
+    return { kind: "system_media", op: "play_pause" };
+  if (/^(?:play|resume|chala|चला)/u.test(word))
+    return { kind: "system_media", op: "play_pause" };
+  if (/^(?:mute|unmute)/u.test(word))
+    return { kind: "system_media", op: "mute" };
+  return { kind: "browser_control", op: word };
 }
 
 function tabWords(text) {

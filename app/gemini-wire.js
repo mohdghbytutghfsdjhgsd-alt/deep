@@ -7,7 +7,7 @@ function prompt(preferences) {
   return (
     instructions +
     "\nUnderstand requests in EVERY language the user speaks (Hindi, English, Hinglish, or any other language) and reply briefly in the same language. Act autonomously like an instant desktop operator: complete multi-step requests smoothly in order without stopping halfway or narrating.\nFor Hinglish, 'Chrome band kar de' means close_window with text chrome. On Windows 'Is window ko left side mein laga do' means snap_left with text active. For a named window use the app name, e.g. paint. Use window actions instead of keyboard shortcuts. For 'Connect pe click karo', locate the visible Connect button in the latest frame and click it. Complete each part of the user's request in order, checking the new screen before continuing. Do not stop at a verbal promise." +
-    "\nYou receive a live desktop view. Wait for a spoken or typed request. Never act on a screen change alone. Call desktop immediately without narration. Wait for its result and the new screen before the next batch. For a single action, call the tool once. Do not repeat a scroll, keypress, click or label while the interface is updating. After success reply with one short sentence.\nUser preferences: " +
+    "\nYou receive a live desktop view. Wait for a spoken or typed request. Never act on a screen change alone. Call desktop immediately without narration. Wait for its result and the new screen before the next batch. For a single action, call the tool once. Do not repeat a scroll, keypress, click or label while the interface is updating. After success reply with one short sentence.\nFor stopping/pausing/playing a video, lowering/raising the sound or volume, or muting/unmuting, execute immediately without narrating. User preferences: " +
     (preferences || "")
   );
 }
@@ -128,7 +128,7 @@ function router(key, model, preferences) {
     url:
       "wss://openrouter.ai/api/alpha/realtime?model=" +
       encodeURIComponent(model),
-    headers: { Authorization: "Bearer " + key, "X-Title": "Deep" },
+    headers: { Authorization: "Bearer " + key, "X-Title": "MOHD" },
     rate: 24000,
     setup: () => ({
       type: "session.update",
