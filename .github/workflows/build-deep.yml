@@ -17,20 +17,19 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Patch main.js (MOHD branding, Win32 system_media in act() & performSingle, non-freezing hands-free clicks) and jiwa.css logo
+      - name: Patch main.js (verified assertions) and jiwa.css logo
         shell: bash
         run: |
           node << 'SCRIPT'
           const fs = require('fs');
 
-          // 1. Style Porsche 911 sidebar logo cleanly in jiwa.css
           let css = fs.readFileSync('app/jiwa.css', 'utf8');
           if (!css.includes('aside strong img')) {
             css += '\naside strong img { width: 26px; height: 26px; border-radius: 6px; object-fit: cover; flex-shrink: 0; }\n';
             fs.writeFileSync('app/jiwa.css', css, 'utf8');
           }
+          console.log('OK: jiwa.css logo styled');
 
-          // 2. Patch main.js branding + global Win32 system_media helper + act() hook + non-freezing soft click guard
           let s = fs.readFileSync('app/main.js', 'utf8');
           s = s.replace('.replaceAll("Opensky", "Jiwa")', '.replaceAll("Opensky", "MOHD")');
           s = s.replace('.replaceAll("Opensky", "Deep")', '.replaceAll("Opensky", "MOHD")');
@@ -72,42 +71,31 @@ jobs:
           }
           `;
 
+          if (!s.includes('async function performSingle(task) {')) throw Error('performSingle missing');
+          s = s.replace('async function performSingle(task) {', helperFn + 'async function performSingle(task) {');
+
           const marker = '  if (task.kind === "browser_control") {';
-          if (!s.includes('function runWin32SystemMedia') && s.includes(marker)) {
-            s = s.replace(
-              'async function performSingle(task) {',
-              helperFn + 'async function performSingle(task) {'
-            );
-            s = s.replace(
-              marker,
-              '  if (task.kind === "system_media") {\n    acted = true;\n    return runWin32SystemMedia(task.op);\n  }\n' + marker
-            );
-          }
+          if (!s.includes(marker)) throw Error('browser_control marker missing');
+          s = s.replace(marker, '  if (task.kind === "system_media") {\n    acted = true;\n    return runWin32SystemMedia(task.op);\n  }\n' + marker);
+          console.log('OK: system_media helper + performSingle hook applied');
 
-          // Hook Gemini Live tool calls with action === "system_media" right inside act()
           const actMarker = 'async function act(steps, localOnly = false, expectedWindow) {\n  validate(steps, deepSeekBatches.has(steps));';
-          if (s.includes(actMarker) && !s.includes('s.action === "system_media"')) {
-            s = s.replace(
-              actMarker,
-              actMarker + '\n  if (steps.every((s) => s.action === "system_media")) {\n    acted = true;\n    return steps.map((s) => runWin32SystemMedia(s.text || s.op)).join("; ");\n  }\n  const mediaSteps = steps.filter((s) => s.action === "system_media");\n  if (mediaSteps.length) {\n    for (const ms of mediaSteps) runWin32SystemMedia(ms.text || ms.op);\n    steps = steps.filter((s) => s.action !== "system_media");\n  }'
-            );
-          }
+          if (!s.includes(actMarker)) throw Error('act() marker missing');
+          s = s.replace(
+            actMarker,
+            actMarker + '\n  if (steps.every((s) => s.action === "system_media")) {\n    acted = true;\n    return steps.map((s) => runWin32SystemMedia(s.text || s.op)).join("; ");\n  }\n  const mediaSteps = steps.filter((s) => s.action === "system_media");\n  if (mediaSteps.length) {\n    for (const ms of mediaSteps) runWin32SystemMedia(ms.text || ms.op);\n    steps = steps.filter((s) => s.action !== "system_media");\n  }'
+          );
+          console.log('OK: act() system_media hook applied');
 
-          // Never freeze multi-step hands-free tasks on soft click animations (keep send/pay/delete safe!)
-          const unkOld = `(guard.unverifiedClick ||
-            (guard.unverified &&
-              steps.some((s) => s.action === "type" || s.effect === "send")) ||
-            /do not (?:retry|repeat)|could not be confirmed/i.test(output))`;
-          const unkNew = `((reviewMode() !== "never" && guard.unverifiedClick) ||
-            steps.some((s) => ["send", "pay", "delete"].includes(s.effect) && (guard.unverified || guard.unverifiedClick)) ||
-            /do not (?:retry|repeat)/i.test(output))`;
-          if (s.includes(unkOld)) {
-            s = s.replace(unkOld, unkNew);
-            console.log('Patched non-freezing hands-free click guard');
-          }
+          const unkRe = /\(guard\.unverifiedClick\s*\|\|\s*\(guard\.unverified\s*&&\s*steps\.some\(\(s\)\s*=>\s*s\.action\s*===\s*"type"\s*\|\|\s*s\.effect\s*===\s*"send"\)\)\s*\|\|\s*\/do not \(\?:retry\|repeat\)\|could not be confirmed\/i\.test\(output\)\)/;
+          if (!unkRe.test(s)) throw Error('attempts.unknown guard regex did not match!');
+          s = s.replace(
+            unkRe,
+            '((reviewMode() !== "never" && guard.unverifiedClick) ||\n            steps.some((s) => ["send", "pay", "delete"].includes(s.effect) && (guard.unverified || guard.unverifiedClick)) ||\n            /do not (?:retry|repeat)/i.test(output))'
+          );
+          console.log('OK: non-freezing hands-free click guard applied');
 
           fs.writeFileSync('app/main.js', s, 'utf8');
-          console.log('Patched main.js and jiwa.css cleanly');
           SCRIPT
           node --check app/main.js
       - name: Test wake.ps1 on real Windows PowerShell 5.1
