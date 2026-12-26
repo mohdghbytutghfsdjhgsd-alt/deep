@@ -160,7 +160,7 @@ function start(adapter) {
       }
     };
     child.on("error", failed);
-    child.on("exit", failed);
+    child.on("close", failed);
     require("node:readline")
       .createInterface({ input: child.stdout })
       .on("line", async (line) => {

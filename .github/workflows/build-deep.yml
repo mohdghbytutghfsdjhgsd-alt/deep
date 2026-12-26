@@ -79,6 +79,10 @@ jobs:
           console.log('Patched main.js and jiwa.css cleanly');
           SCRIPT
           node --check app/main.js
+      - name: Test wake.ps1 on real Windows PowerShell 5.1
+        shell: cmd
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File app\wake.ps1 -TestAudio
       - name: Verify Porsche 911 icons exist
         shell: bash
         run: ls -lh assets/icon.png assets/jiwa.png assets/tray.png assets/tray@2x.png
@@ -99,7 +103,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v0.9.5-mohd.1"
+          TAG="v0.9.5-mohd.2"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
               dist/MOHD-Windows-Setup.exe \
@@ -110,7 +114,7 @@ jobs:
             gh release create "$TAG" \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
-              --title "MOHD v0.9.5 (Windows - Porsche 911 Edition)" \
+              --title "MOHD v0.9.5-2 (Windows - Fixed Wake & Voice Commands)" \
               --notes "MOHD v0.9.5 for Windows: renamed from Jiwa/Deep to MOHD, new Porsche 911 icon, Win32 global keybd_event media & volume control (stop the video, lower the sound, raise the sound, mute, play/pause, next/prev), forgiving Indian English/Hinglish SRGS speech grammar with diagnostic wake.log, Gemini Live system_media execution, -ExecutionPolicy Bypass fix, and faster Gemini Live timing." \
               --latest \
               dist/MOHD-Windows-Setup.exe \

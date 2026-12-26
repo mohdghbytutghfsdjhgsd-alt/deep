@@ -21,8 +21,12 @@ function Write-WakeLog([string]$msg) {
     } catch {}
 }
 
-# Win32 hardware key injection (works globally even in background/fullscreen apps, unlike SendKeys).
-Add-Type -TypeDefinition @'
+# Win32 hardware key injection (works globally even in background/fullscreen apps).
+# Falls back to WScript.Shell SendKeys if Add-Type C# compilation is blocked.
+$script:useWin32Keys = $false
+$script:wshell = $null
+try {
+    Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
 public static class MohdKeys {
@@ -36,7 +40,23 @@ public static class MohdKeys {
         }
     }
 }
-'@
+'@ -ErrorAction Stop
+    $script:useWin32Keys = $true
+} catch {
+    Write-WakeLog ('ADD_TYPE_FALLBACK ' + $_.Exception.Message)
+    $script:wshell = New-Object -ComObject WScript.Shell
+}
+
+function Send-MediaKey([byte]$vk, [int]$count) {
+    if ($script:useWin32Keys) {
+        Send-MediaKey $vk, $count)
+    } else {
+        for ($i = 0; $i -lt $count; $i++) {
+            $script:wshell.SendKeys([string][char]$vk)
+            if ($i + 1 -lt $count) { Start-Sleep -Milliseconds 25 }
+        }
+    }
+}
 
 Add-Type -AssemblyName System.Speech
 
@@ -66,7 +86,7 @@ foreach ($p in $spec.wake) {
 foreach ($extra in @('please', 'can you', 'could you', 'bhai', 'zara')) {
     [void]$wakeSet.Add($extra)
 }
-$wakePrefixes = @($wakeSet | Sort-Object Length -Descending)
+[string[]]$wakePrefixes = [string[]]@($wakeSet | Sort-Object Length -Descending)
 
 # Built-in command phrases from wake.json.
 $mohdCanonical = @{}
@@ -267,8 +287,8 @@ $allCmds = [string[]]::new($cmdSet.Count)
 $cmdSet.CopyTo($allCmds)
 
 # Build compact SRGS grammars: (1) bare wake phrase, (2) optional prefix + command.
-$wakeChoices = [System.Speech.Recognition.Choices]::new($wakePrefixes)
-$cmdChoices  = [System.Speech.Recognition.Choices]::new($allCmds)
+$wakeChoices = [System.Speech.Recognition.Choices]::new([string[]]$wakePrefixes)
+$cmdChoices  = [System.Speech.Recognition.Choices]::new([string[]]$allCmds)
 
 $gbWake = [System.Speech.Recognition.GrammarBuilder]::new()
 $gbWake.Culture = $culture
@@ -309,17 +329,17 @@ function Strip-WakePrefix([string]$text) {
 
 function Invoke-DirectAction([string]$action) {
     switch ($action) {
-        'vol_down_2'   { [MohdKeys]::Tap(0xAE, 2);  return 'Volume down slightly' }
-        'vol_down_6'   { [MohdKeys]::Tap(0xAE, 6);  return 'Sound lowered' }
-        'vol_down_12'  { [MohdKeys]::Tap(0xAE, 12); return 'Volume lowered a lot' }
-        'vol_up_2'     { [MohdKeys]::Tap(0xAF, 2);  return 'Volume up slightly' }
-        'vol_up_6'     { [MohdKeys]::Tap(0xAF, 6);  return 'Sound raised' }
-        'vol_up_12'    { [MohdKeys]::Tap(0xAF, 12); return 'Volume raised a lot' }
-        'vol_up_25'    { [MohdKeys]::Tap(0xAF, 25); return 'Full volume' }
-        'vol_mute'     { [MohdKeys]::Tap(0xAD, 1);  return 'Mute toggled' }
-        'media_toggle' { [MohdKeys]::Tap(0xB3, 1);  return 'Video stopped / toggled' }
-        'media_next'   { [MohdKeys]::Tap(0xB0, 1);  return 'Next video / track' }
-        'media_prev'   { [MohdKeys]::Tap(0xB1, 1);  return 'Previous video / track' }
+        'vol_down_2'   { Send-MediaKey 0xAE 2;  return 'Volume down slightly' }
+        'vol_down_6'   { Send-MediaKey 0xAE 6;  return 'Sound lowered' }
+        'vol_down_12'  { Send-MediaKey 0xAE 12; return 'Volume lowered a lot' }
+        'vol_up_2'     { Send-MediaKey 0xAF 2;  return 'Volume up slightly' }
+        'vol_up_6'     { Send-MediaKey 0xAF 6;  return 'Sound raised' }
+        'vol_up_12'    { Send-MediaKey 0xAF 12; return 'Volume raised a lot' }
+        'vol_up_25'    { Send-MediaKey 0xAF 25; return 'Full volume' }
+        'vol_mute'     { Send-MediaKey 0xAD 1;  return 'Mute toggled' }
+        'media_toggle' { Send-MediaKey 0xB3 1;  return 'Video stopped / toggled' }
+        'media_next'   { Send-MediaKey 0xB0 1;  return 'Next video / track' }
+        'media_prev'   { Send-MediaKey 0xB1 1;  return 'Previous video / track' }
         'open_youtube' { Start-Process 'https://www.youtube.com' | Out-Null; return 'Opening YouTube' }
     }
     return ''
@@ -397,6 +417,10 @@ try {
             [Console]::WriteLine("UNSURE $($r.Text)")
         }
     }
+} catch {
+    Write-WakeLog ('FATAL ' + $_.Exception.Message)
+    [Console]::Error.WriteLine($_.Exception.Message)
+    exit 1
 } finally {
     $engine.Dispose()
 }
